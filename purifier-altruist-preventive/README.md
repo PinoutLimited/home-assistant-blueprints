@@ -9,6 +9,8 @@ Starts your indoor air purifier from the Altruist Urban outside your window, bef
 > https://github.com/PinoutLimited/home-assistant-blueprints/blob/main/purifier-altruist-preventive/purifier-altruist-preventive.yaml
 > ```
 
+![How the blueprint works](./media/purifier-altruist-preventive.png)
+
 ### TL;DR
 
 The Altruist Urban outside your window starts the purifier inside before smoke or dust gets in.
@@ -16,7 +18,7 @@ The Altruist Urban outside your window starts the purifier inside before smoke o
 - **Smoke, PM2.5:** start above 10, faster above 20, heavy above 30 µg/m³.
 - **Dust, PM10:** start above 15, faster above 30, heavy above 50 µg/m³.
 - **Speed** follows the worse of the two: 40 / 70 / 100 % by day, 20 / 40 / 60 % at night. The same levels day and night; at night it is only quieter.
-- **Heavy:** recirculate hard through the HEPA filter, as fast as you can stand for noise, and a phone notification "keep the windows closed".
+- **Heavy:** recirculate hard through the purifier's filter, as fast as you can stand for noise, and a phone notification "keep the windows closed".
 - **Fast rise** (PM2.5 faster than 4, PM10 faster than 6 µg/m³ per minute) goes straight to "faster", before the level is reached.
 - **On the way down** the speed drops; the purifier stops when both PM2.5 and PM10 have been clean for 8 minutes.
 - Every number is an input you can change.
@@ -36,6 +38,8 @@ The automation runs on every new reading of PM2.5 or PM10 from the Urban outside
 **Day and night use the same levels.** At night only the speed is lower, or, if your purifier has a night or sleep preset and you enter its name, that preset is used for "start" and "faster". "Heavy" always uses its own speed.
 
 Rules 1–3 act on a change, not on every reading above a level: if you switch the purifier off by hand, it stays off until the next rise. The first valid reading after a restart or a sensor outage counts as a change, so then the purifier starts if the air is already dirty. Unknown or unavailable readings do nothing.
+
+**Fog and humidity.** Optical dust sensors, Urban included, read too high in fog and very humid air. If you set the optional outdoor humidity sensor, a reading taken above the humidity limit (default 75 %) does not start or speed up the purifier; slowing down and stopping still work.
 
 Mode is `queued` (up to 10), so PM2.5 and PM10 readings that arrive at the same moment are both handled in turn.
 
@@ -59,6 +63,7 @@ Speeds, %:
 - By day: start 40, faster 70, heavy 100.
 - At night (23:00–08:00 by default): start 20, faster 40, heavy 60; or `night_preset` for start and faster.
 - `clear_minutes` = 8: how long a pollutant must stay clean before the stop check.
+- `humidity_sensor` (optional) and `humidity_max` = 75 %: above it readings do not start or speed up the purifier.
 
 Examples by day:
 - PM2.5 goes 8 → 11: start, 40 %. 11 → 22: faster, 70 %. 22 → 31: 100 % and "Smoke outside". 31 → 18: back to 40 %, unless PM10 is higher.
