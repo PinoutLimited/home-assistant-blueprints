@@ -1,0 +1,283 @@
+blueprint:
+  name: Altruist preventive air purifier (smoke PM2.5 + dust PM10)
+  description: >
+    Starts an indoor air purifier from an outdoor Altruist Urban sensor before
+    smoke or dust reaches the room.
+
+
+    Smoke is watched by PM2.5, desert dust by PM10 (dust is coarse, and most
+    purifiers only see PM2.5 inside the room). For each of them the purifier
+    starts at once when the level crosses a threshold, or when it rises fast,
+    with no delay: a puff of smoke lives about a minute. Heavy smoke or dust
+    sets full speed and sends a notification. At night only the threshold
+    counts, set higher, and the speed is lower. The purifier stops only when
+    both PM2.5 and PM10 have stayed low for a while. It acts only when a level
+    crosses a threshold, so if you switch the purifier off by hand it stays off
+    until the next rise.
+
+
+    Tested on a live Home Assistant with Altruist Urban and IKEA STARKVIND
+    (Zigbee2MQTT). The fan must accept a speed in percent.
+  domain: automation
+  source_url: https://github.com/PinoutLimited/home-assistant-blueprints/blob/main/purifier-altruist-preventive/purifier-altruist-preventive.yaml
+  input:
+    devices:
+      name: Devices
+      icon: mdi:air-purifier
+      input:
+        pm25_sensor:
+          name: Outdoor PM2.5 sensor
+          description: PM2.5 of your Altruist Urban, for example sensor.urban_pm2_5
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: pm25
+        pm10_sensor:
+          name: Outdoor PM10 sensor
+          description: PM10 of the same Urban, for example sensor.urban_pm10
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: pm10
+        purifier:
+          name: Air purifier
+          selector:
+            entity:
+              filter:
+                - domain: fan
+        notify_action:
+          name: Notification action (optional)
+          description: >
+            For example notify.mobile_app_my_phone. Leave empty for no
+            notifications.
+          default: ""
+          selector:
+            text:
+    smoke:
+      name: Smoke (PM2.5), µg/m³
+      icon: mdi:smoke
+      input:
+        pm25_on:
+          name: Start above
+          default: 15
+          selector:
+            number: {min: 5, max: 100, step: 1, unit_of_measurement: "µg/m³"}
+        pm25_rise:
+          name: Or start when it rises faster than (per minute)
+          default: 4
+          selector:
+            number: {min: 1, max: 50, step: 0.5, unit_of_measurement: "µg/m³/min"}
+        pm25_rise_floor:
+          name: Fast rise counts only above
+          default: 10
+          selector:
+            number: {min: 0, max: 100, step: 1, unit_of_measurement: "µg/m³"}
+        pm25_night_on:
+          name: Start above at night
+          default: 25
+          selector:
+            number: {min: 5, max: 200, step: 1, unit_of_measurement: "µg/m³"}
+        pm25_heavy:
+          name: Heavy smoke (full speed and notification) above
+          default: 50
+          selector:
+            number: {min: 10, max: 500, step: 1, unit_of_measurement: "µg/m³"}
+        pm25_clear:
+          name: Clean below
+          default: 8
+          selector:
+            number: {min: 1, max: 100, step: 1, unit_of_measurement: "µg/m³"}
+    dust:
+      name: Dust (PM10), µg/m³
+      icon: mdi:weather-dust
+      input:
+        pm10_on:
+          name: Start above
+          description: The WHO annual PM10 guideline is 15 µg/m³.
+          default: 15
+          selector:
+            number: {min: 5, max: 200, step: 1, unit_of_measurement: "µg/m³"}
+        pm10_rise:
+          name: Or start when it rises faster than (per minute)
+          default: 6
+          selector:
+            number: {min: 1, max: 100, step: 0.5, unit_of_measurement: "µg/m³/min"}
+        pm10_rise_floor:
+          name: Fast rise counts only above
+          default: 10
+          selector:
+            number: {min: 0, max: 200, step: 1, unit_of_measurement: "µg/m³"}
+        pm10_night_on:
+          name: Start above at night
+          default: 30
+          selector:
+            number: {min: 5, max: 400, step: 1, unit_of_measurement: "µg/m³"}
+        pm10_heavy:
+          name: Heavy dust (full speed and notification) above
+          default: 100
+          selector:
+            number: {min: 20, max: 1000, step: 1, unit_of_measurement: "µg/m³"}
+        pm10_clear:
+          name: Clean below
+          default: 10
+          selector:
+            number: {min: 1, max: 200, step: 1, unit_of_measurement: "µg/m³"}
+    behaviour:
+      name: Speed, night and stop
+      icon: mdi:fan
+      input:
+        speed_day:
+          name: Speed by day
+          default: 60
+          selector:
+            number: {min: 10, max: 100, step: 5, unit_of_measurement: "%"}
+        speed_night:
+          name: Speed at night
+          default: 40
+          selector:
+            number: {min: 10, max: 100, step: 5, unit_of_measurement: "%"}
+        night_start:
+          name: Night starts
+          default: "23:00:00"
+          selector:
+            time:
+        night_end:
+          name: Night ends
+          default: "08:00:00"
+          selector:
+            time:
+        clear_minutes:
+          name: Stop after the air has been clean for
+          default: 8
+          selector:
+            number: {min: 1, max: 120, step: 1, unit_of_measurement: min}
+
+triggers:
+  - trigger: state
+    entity_id: !input pm25_sensor
+    id: pm25
+  - trigger: state
+    entity_id: !input pm10_sensor
+    id: pm10
+  - trigger: numeric_state
+    entity_id: !input pm25_sensor
+    below: !input pm25_clear
+    for:
+      minutes: !input clear_minutes
+    id: clear
+  - trigger: numeric_state
+    entity_id: !input pm10_sensor
+    below: !input pm10_clear
+    for:
+      minutes: !input clear_minutes
+    id: clear
+
+variables:
+  pm25_entity: !input pm25_sensor
+  pm10_entity: !input pm10_sensor
+  notify_action: !input notify_action
+  in_pm25_on: !input pm25_on
+  in_pm25_rise: !input pm25_rise
+  in_pm25_rise_floor: !input pm25_rise_floor
+  in_pm25_night_on: !input pm25_night_on
+  in_pm25_heavy: !input pm25_heavy
+  in_pm25_clear: !input pm25_clear
+  in_pm10_on: !input pm10_on
+  in_pm10_rise: !input pm10_rise
+  in_pm10_rise_floor: !input pm10_rise_floor
+  in_pm10_night_on: !input pm10_night_on
+  in_pm10_heavy: !input pm10_heavy
+  in_pm10_clear: !input pm10_clear
+  in_speed_day: !input speed_day
+  in_speed_night: !input speed_night
+  in_night_start: !input night_start
+  in_night_end: !input night_end
+
+conditions: []
+
+actions:
+  - variables:
+      pm25: "{{ states(pm25_entity) | float(-1) }}"
+      pm10: "{{ states(pm10_entity) | float(-1) }}"
+      quiet: >
+        {% set s = today_at(in_night_start) %}{% set e = today_at(in_night_end) %}
+        {{ (now() >= s or now() < e) if s > e else (s <= now() < e) }}
+      kind: "{{ 'smoke' if trigger.id == 'pm25' else 'dust' }}"
+      level: "{{ pm25 if trigger.id == 'pm25' else pm10 }}"
+      prev: >
+        {% if trigger.id in ['pm25', 'pm10'] and trigger.from_state is not none %}
+        {{ trigger.from_state.state | float(-1) }}{% else %}-1{% endif %}
+      on_level: >
+        {% if trigger.id == 'pm25' %}{{ in_pm25_night_on if quiet else in_pm25_on }}
+        {% else %}{{ in_pm10_night_on if quiet else in_pm10_on }}{% endif %}
+      heavy_level: "{{ in_pm25_heavy if trigger.id == 'pm25' else in_pm10_heavy }}"
+      rise_limit: "{{ in_pm25_rise if trigger.id == 'pm25' else in_pm10_rise }}"
+      rise_floor: "{{ in_pm25_rise_floor if trigger.id == 'pm25' else in_pm10_rise_floor }}"
+      rise: >
+        {% set f = trigger.from_state %}{% set t = trigger.to_state %}
+        {% if trigger.id not in ['pm25', 'pm10'] or f is none or t is none
+           or f.state | float(none) is none or t.state | float(none) is none %}0
+        {% else %}
+          {% set dt = (t.last_changed - f.last_changed).total_seconds() / 60 %}
+          {% if 0.1 < dt <= 5 %}{{ ((t.state | float - f.state | float) / dt) | round(2) }}{% else %}0{% endif %}
+        {% endif %}
+  - choose:
+      - alias: Heavy smoke or dust - full speed and tell people
+        conditions:
+          - condition: template
+            value_template: "{{ trigger.id in ['pm25', 'pm10'] and prev < heavy_level <= level }}"
+        sequence:
+          - action: fan.turn_on
+            target:
+              entity_id: !input purifier
+            data:
+              percentage: 100
+          - if:
+              - condition: template
+                value_template: "{{ notify_action != '' }}"
+            then:
+              - action: "{{ notify_action }}"
+                data:
+                  title: "{{ 'Smoke outside' if kind == 'smoke' else 'Dust outside' }}"
+                  message: >
+                    Close the windows. {{ 'PM2.5' if kind == 'smoke' else 'PM10' }}
+                    outside is {{ level | round(0) }} µg/m³, the purifier is at full speed.
+      - alias: Over the threshold - start
+        conditions:
+          - condition: template
+            value_template: "{{ trigger.id in ['pm25', 'pm10'] and prev <= on_level < level }}"
+        sequence:
+          - action: fan.turn_on
+            target:
+              entity_id: !input purifier
+            data:
+              percentage: "{{ in_speed_night if quiet else in_speed_day }}"
+      - alias: Rising fast - start (not at night)
+        conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.id in ['pm25', 'pm10'] and not quiet
+                 and rise | float(0) >= rise_limit and level > rise_floor }}
+        sequence:
+          - action: fan.turn_on
+            target:
+              entity_id: !input purifier
+            data:
+              percentage: "{{ in_speed_day }}"
+      - alias: Both clean - stop
+        conditions:
+          - condition: trigger
+            id: clear
+          - condition: template
+            value_template: >
+              {{ 0 <= pm25 < in_pm25_clear and 0 <= pm10 < in_pm10_clear }}
+        sequence:
+          - action: fan.turn_off
+            target:
+              entity_id: !input purifier
+
+mode: queued
+max: 10
+max_exceeded: silent
