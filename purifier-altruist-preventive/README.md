@@ -30,7 +30,7 @@ The automation runs on every new reading of PM2.5 or PM10 from the Urban outside
 **Three levels for each pollutant.** Each reading is placed on a level: 0 clean, 1 "start", 2 "faster", 3 "heavy". Smoke and dust have separate numbers. The purifier speed always follows the **worse** of the two: if PM2.5 is on level 1 and PM10 on level 2, the purifier runs at the level 2 speed.
 
 1. **Level went up.** When a reading crosses a level boundary upwards, the purifier starts, or speeds up, to the speed of the current level. There is deliberately no "for N minutes" delay: a puff of smoke lives about a minute, and by the end of a delay the smell is already inside.
-2. **Fast rise.** If a reading grows faster than the set rate and is already above the floor, the purifier goes straight to the "faster" speed, even before the start level is reached. The rate is the difference between this and the previous reading divided by the minutes between them; readings more than 5 minutes apart are not compared, so a sensor that was offline does not look like a jump.
+2. **Fast rise.** If a reading grows faster than the set rate and is already above the floor, the purifier goes straight to the "faster" speed, even before the start level is reached. The rate is the difference between this and the previous reading divided by the minutes between them; readings more than 11 minutes apart are not compared, so a sensor that was offline does not look like a jump.
 3. **Heavy.** On the heavy level the purifier recirculates as hard as you can stand for noise (by day 100 %, at night 60 % by default), and if a notification action is set, the phone gets "Smoke outside" or "Dust outside: keep the windows closed" with the current value, once per crossing.
 4. **Level went down.** If the purifier is running and a reading drops clearly below a level, at least 20 % under its boundary, the speed goes down to the level of the worse pollutant. The 20 % margin keeps the speed from jumping back and forth when a reading hovers around a boundary. It never switches off here.
 5. **Stop.** When PM2.5 has stayed below its clean level or PM10 below its clean level for the set time, the automation checks that **both** are clean right now and only then switches the purifier off. The inertia is on the way down, not on the way up.
@@ -73,6 +73,10 @@ Examples by day:
 The same at night: PM2.5 8 → 11 starts at 20 %, 22 → 31 goes to 60 % and notifies.
 
 ### Requirements
+
+- **Set the Urban dust interval to 1 minute.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later. With 1 minute it reacts within about a minute of the change outside.
+
+- **Set the Urban dust interval to 1 minute.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later. With 1 minute it reacts within about a minute of the change outside.
 
 - Altruist Urban added through the Altruist integration (it gives the PM2.5 and PM10 sensors).
 - An air purifier that Home Assistant sees as a fan with speed in percent, for example IKEA STARKVIND (Zigbee2MQTT or ZHA) or Xiaomi (Xiaomi Miio).

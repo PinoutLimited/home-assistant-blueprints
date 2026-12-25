@@ -278,7 +278,7 @@ actions:
            or f.state | float(none) is none or t.state | float(none) is none %}0
         {% else %}
           {% set dt = (t.last_changed - f.last_changed).total_seconds() / 60 %}
-          {% if 0.1 < dt <= 5 %}{{ ((t.state | float - f.state | float) / dt) | round(2) }}{% else %}0{% endif %}
+          {% if 0.1 < dt <= 11 %}{{ ((t.state | float - f.state | float) / dt) | round(2) }}{% else %}0{% endif %}
         {% endif %}
       tier_now: >
         {% set l = limits.pm25 %}{% set a = 3 if pm25 > l.heavy else 2 if pm25 > l.mid else 1 if pm25 > l['on'] else 0 %}
