@@ -74,9 +74,9 @@ The same at night: PM2.5 8 → 11 starts at 20 %, 22 → 31 goes to 60 % and not
 
 ### Requirements
 
-- **Set the Urban dust interval to 1 minute.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later. With 1 minute it reacts within about a minute of the change outside.
+- **Dust interval on Urban: 1 minute for a fast reaction.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later; with 1 minute it reacts within about a minute. The trade-off: at 60 seconds the dust sensor's laser and fan run about a third of the time instead of about 7 % at 5 minutes, so the sensor wears out sooner. The minimum is 30 seconds; we do not recommend it. The blueprint works with either interval.
 
-- **Set the Urban dust interval to 1 minute.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later. With 1 minute it reacts within about a minute of the change outside.
+- **Dust interval on Urban: 1 minute for a fast reaction.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later; with 1 minute it reacts within about a minute. The trade-off: at 60 seconds the dust sensor's laser and fan run about a third of the time instead of about 7 % at 5 minutes, so the sensor wears out sooner. The minimum is 30 seconds; we do not recommend it. The blueprint works with either interval.
 
 - Altruist Urban added through the Altruist integration (it gives the PM2.5 and PM10 sensors).
 - An air purifier that Home Assistant sees as a fan with speed in percent, for example IKEA STARKVIND (Zigbee2MQTT or ZHA) or Xiaomi (Xiaomi Miio).
