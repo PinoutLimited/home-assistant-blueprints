@@ -9,6 +9,18 @@ Starts your indoor air purifier from the Altruist Urban outside your window, bef
 > https://github.com/PinoutLimited/home-assistant-blueprints/blob/main/purifier-altruist-preventive/purifier-altruist-preventive.yaml
 > ```
 
+### TL;DR
+
+The Altruist Urban outside your window starts the purifier inside before smoke or dust gets in.
+
+- **Smoke, PM2.5:** start above 10, faster above 20, heavy above 30 µg/m³.
+- **Dust, PM10:** start above 15, faster above 30, heavy above 50 µg/m³.
+- **Speed** follows the worse of the two: 40 / 70 / 100 % by day, 20 / 40 / 60 % at night. The same levels day and night; at night it is only quieter.
+- **Heavy:** recirculate hard through the HEPA filter, as fast as you can stand for noise, and a phone notification "keep the windows closed".
+- **Fast rise** (PM2.5 faster than 4, PM10 faster than 6 µg/m³ per minute) goes straight to "faster", before the level is reached.
+- **On the way down** the speed drops; the purifier stops when both PM2.5 and PM10 have been clean for 8 minutes.
+- Every number is an input you can change.
+
 ### Logic
 
 The automation runs on every new reading of PM2.5 or PM10 from the Urban outside.
