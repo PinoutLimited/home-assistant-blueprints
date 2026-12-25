@@ -288,6 +288,12 @@ actions:
         {{ 3 if level > lim.heavy else 2 if level > lim.mid else 1 if level > lim['on'] else 0 }}
       tier_prev: >
         {{ 3 if prev > lim.heavy else 2 if prev > lim.mid else 1 if prev > lim['on'] else 0 }}
+      tier_now_low: >
+        {% set l = limits.pm25 %}{% set a = 3 if pm25 > l.heavy * 0.8 else 2 if pm25 > l.mid * 0.8 else 1 if pm25 > l['on'] * 0.8 else 0 %}
+        {% set l = limits.pm10 %}{% set b = 3 if pm10 > l.heavy * 0.8 else 2 if pm10 > l.mid * 0.8 else 1 if pm10 > l['on'] * 0.8 else 0 %}
+        {{ [a, b] | max }}
+      tier_this_low: >
+        {{ 3 if level > lim.heavy * 0.8 else 2 if level > lim.mid * 0.8 else 1 if level > lim['on'] * 0.8 else 0 }}
       fast: >
         {{ trigger.id == 'reading' and rise | float(0) >= lim.rise and level > lim.floor }}
       purifier_on: "{{ is_state(purifier_entity, 'on') }}"
@@ -335,15 +341,15 @@ actions:
           - condition: template
             value_template: >
               {{ trigger.id == 'reading' and purifier_on and level >= 0
-                 and tier_this < tier_prev and tier_now >= 1 }}
+                 and tier_this_low < tier_prev and tier_now_low >= 1 }}
           - condition: template
-            value_template: "{{ not (quiet and night_preset != '' and tier_now < 3) }}"
+            value_template: "{{ not (quiet and night_preset != '' and tier_now_low < 3) }}"
         sequence:
           - action: fan.set_percentage
             target:
               entity_id: !input purifier
             data:
-              percentage: "{{ (speeds_night if quiet else speeds_day)[tier_now] }}"
+              percentage: "{{ (speeds_night if quiet else speeds_day)[tier_now_low] }}"
       - alias: Both clean - stop
         conditions:
           - condition: trigger
