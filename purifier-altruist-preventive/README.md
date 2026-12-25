@@ -9,23 +9,47 @@ Starts your indoor air purifier from the Altruist Urban outside your window, bef
 > https://github.com/PinoutLimited/home-assistant-blueprints/blob/main/purifier-altruist-preventive/purifier-altruist-preventive.yaml
 > ```
 
-### What it does
+### Logic
 
-For smoke (PM2.5) and for dust (PM10), with separate numbers:
+The automation runs on every new reading of PM2.5 or PM10. Each reading is handled separately for its own pollutant (smoke for PM2.5, dust for PM10), using that pollutant's numbers. Rules are checked in this order and the first match wins:
 
-- **Crosses the threshold:** the purifier starts at once, with no delay. A puff of smoke lives about a minute.
-- **Rises fast:** the purifier starts even below the threshold, by day only.
-- **Heavy smoke or dust:** full speed and a notification "Close the windows".
-- **At night:** only the threshold counts, set higher, and the speed is lower.
-- **Stops** only when both PM2.5 and PM10 have stayed low for a while.
+1. **Heavy level.** If the reading crosses the heavy level from below (default PM2.5 50, PM10 100 µg/m³), the purifier goes to 100 % and, if a notification action is set, the phone gets "Smoke outside" or "Dust outside: close the windows" with the current value. This works day and night: heavy smoke or dust is worth waking up for.
+2. **Threshold crossed.** If the reading crosses the start threshold from below, the purifier starts at once at the day speed (default 60 %) or the night speed (40 %). There is deliberately no "for N minutes" delay: a puff of smoke from a neighbour's fire lives about a minute, and by the time a delay passes, the smell is already inside. Default thresholds: PM2.5 15 by day and 25 at night; PM10 15 by day (the WHO annual guideline) and 30 at night. At night the threshold is higher so the purifier does not wake people over small changes.
+3. **Fast rise (day only).** If the reading rises faster than the set rate (default PM2.5 4, PM10 6 µg/m³ per minute) and is already above the floor (default 10), the purifier starts at the day speed even below the threshold. The rate is the difference between this and the previous reading divided by the minutes between them; gaps longer than 5 minutes are ignored, so a sensor that was offline does not look like a sudden jump. At night fast rise is ignored, only the night threshold counts.
+4. **Stop.** When PM2.5 has stayed below its clean level (default 8) **or** PM10 below its clean level (default 10) for the set time (default 8 minutes), the automation checks that **both** are clean right now and only then switches the purifier off. So dust keeps the purifier on even after the smoke is gone, and the other way round. The inertia is on the way down, not the way up.
 
-It acts when a level crosses a threshold, not on every reading: if you switch the purifier off by hand, it stays off until the next rise.
+All start rules fire only on a **crossing**, not on every reading above the threshold. If you switch the purifier off by hand, it stays off until the next rise, instead of coming back every minute.
 
-### Default numbers, µg/m³
+Night is the window between the night start and end times (default 23:00–08:00) and may span midnight. An unknown or unavailable reading never starts or stops anything by itself, but the first valid reading after it counts as a crossing: after a restart or a sensor outage the purifier starts if the air is already above the threshold.
 
-- PM2.5: start above 15, or rising faster than 4 per minute above 10; at night above 25; heavy above 50; clean below 8.
-- PM10: start above 15 (the WHO annual guideline), or rising faster than 6 per minute above 10; at night above 30; heavy above 100; clean below 10.
-- Speed 60 % by day, 40 % at night (23:00–08:00); stop after 8 clean minutes.
+Mode is `queued` (up to 10), so PM2.5 and PM10 readings that arrive at the same moment are both handled in turn.
+
+### Parameters and defaults
+
+Smoke, PM2.5 (µg/m³):
+- `pm25_on` = 15: start when the reading crosses this level by day.
+- `pm25_night_on` = 25: the same at night.
+- `pm25_rise` = 4 per minute: start by day when the reading grows at least this fast...
+- `pm25_rise_floor` = 10: ...and is already above this level.
+- `pm25_heavy` = 50: full speed and notification.
+- `pm25_clear` = 8: counts as clean below this level.
+
+Dust, PM10 (µg/m³):
+- `pm10_on` = 15: start by day (WHO annual guideline).
+- `pm10_night_on` = 30: start at night.
+- `pm10_rise` = 6 per minute and `pm10_rise_floor` = 10: fast rise by day.
+- `pm10_heavy` = 100: full speed and notification.
+- `pm10_clear` = 10: counts as clean below this level.
+
+Speed and time:
+- `speed_day` = 60 %, `speed_night` = 40 %, heavy level always 100 %.
+- `night_start` = 23:00, `night_end` = 08:00.
+- `clear_minutes` = 8: how long a pollutant must stay clean before the stop check.
+- Fast rise uses only two readings no more than 5 minutes apart (fixed).
+
+Example with smoke by day: PM2.5 goes 9 → 12 in one minute → nothing (rise 3 per minute is below 4). 12 → 17 → the purifier starts at 60 % (crossed 15; the rise 5 per minute would also have started it). At night the same 12 → 17 does nothing: only crossing 25 counts.
+
+Example with dust by day: PM10 goes 12 → 18 → the purifier starts at 60 %. PM10 goes 18 → 22 → nothing, it is already on and the level did not cross anything. PM10 goes 22 → 105 → 100 % and "Dust outside: close the windows". PM2.5 and PM10 then stay below 8 and 10 for 8 minutes → the purifier stops.
 
 ### Requirements
 
