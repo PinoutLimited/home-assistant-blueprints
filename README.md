@@ -24,6 +24,7 @@ After you've added the blueprint press `Create Automation` near it:
 - [Climate control using external temperature sensor](./climate-control/README.md)
 - [Daily Robonomics Backup](./daily-robonomics-backup/README.md)
 - [Switch Sync](./sync-switches/README.md)
+- [Preventive air purifier by Altruist Urban (smoke PM2.5 + dust PM10)](./purifier-altruist-preventive/README.md)
 
 ### Not tested
 
