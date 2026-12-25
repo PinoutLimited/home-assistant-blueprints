@@ -7,7 +7,7 @@ blueprint:
 
     Smoke is watched by PM2.5, desert dust by PM10 (dust is coarse, and most
     purifiers only see PM2.5 inside the room). Each has three levels: start,
-    faster, and heavy: recirculate hard through the purifier's HEPA filter,
+    faster, and heavy: recirculate hard through the purifier's filter,
     at the highest speed you can stand for noise, and send a notification. A fast rise starts the purifier at the faster speed before the
     level is reached. Day and night use the same levels; at night only the
     speed is lower, or a night preset is used. The speed follows the worse of
@@ -46,6 +46,23 @@ blueprint:
             entity:
               filter:
                 - domain: fan
+        humidity_sensor:
+          name: Outdoor humidity sensor (optional)
+          description: >
+            Humidity of the same Urban. Optical dust sensors read too high in
+            fog and very humid air, so above the limit below a reading does not
+            start or speed up the purifier. Leave empty to ignore humidity.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: humidity
+        humidity_max:
+          name: Ignore rises above this humidity
+          default: 75
+          selector:
+            number: {min: 50, max: 100, step: 1, unit_of_measurement: "%"}
         notify_action:
           name: Notification action (optional)
           description: >
@@ -208,6 +225,8 @@ variables:
   pm25_entity: !input pm25_sensor
   pm10_entity: !input pm10_sensor
   purifier_entity: !input purifier
+  humidity_entity: !input humidity_sensor
+  in_humidity_max: !input humidity_max
   notify_action: !input notify_action
   night_preset: !input night_preset
   in_night_start: !input night_start
@@ -272,12 +291,14 @@ actions:
       fast: >
         {{ trigger.id == 'reading' and rise | float(0) >= lim.rise and level > lim.floor }}
       purifier_on: "{{ is_state(purifier_entity, 'on') }}"
+      humid: >
+        {{ humidity_entity != '' and states(humidity_entity) | float(0) > in_humidity_max }}
   - choose:
       - alias: Level went up, or a fast rise - start or speed up
         conditions:
           - condition: template
             value_template: >
-              {{ trigger.id == 'reading' and level >= 0
+              {{ trigger.id == 'reading' and level >= 0 and not humid
                  and (tier_this > tier_prev or (fast and tier_now < 2)) }}
         sequence:
           - variables:
