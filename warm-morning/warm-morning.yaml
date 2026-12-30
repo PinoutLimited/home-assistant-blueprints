@@ -1,0 +1,377 @@
+blueprint:
+  name: Warm morning (alpha) - heat a room before you wake up
+  description: >
+    ALPHA: a test version. Watch the first mornings yourself, and expect the
+    settings to change.
+
+
+    Heats a room with an air conditioner so that it is warm when you wake up,
+    and starts as late as possible. The start time is worked out from the room
+    temperature (for example Altruist Insight), the outdoor temperature
+    (for example Altruist Urban) and how fast your air conditioner warms the
+    room. If the room will be warm enough anyway, nothing is switched on.
+
+
+    Before you start, create a Toggle helper (Settings > Devices & services >
+    Helpers). The automation keeps it on while it is heating, so it can switch
+    the air conditioner off even after Home Assistant restarts. Use a separate
+    helper for each room.
+
+
+    Temperatures are in the unit your Home Assistant uses. The defaults are
+    for °C; the README lists values for °F.
+  domain: automation
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/PinoutLimited/home-assistant-blueprints/blob/main/warm-morning/warm-morning.yaml
+  input:
+    devices:
+      name: Devices
+      icon: mdi:heat-pump
+      input:
+        climate_entity:
+          name: Air conditioner
+          selector:
+            entity:
+              filter:
+                - domain: climate
+        room_sensor:
+          name: Room temperature sensor
+          description: Temperature in the room you heat, for example from an Altruist Insight.
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+        heating_helper:
+          name: Heating helper
+          description: A Toggle helper used only by this automation.
+          selector:
+            entity:
+              filter:
+                - domain: input_boolean
+        outdoor_sensor:
+          name: Outdoor temperature sensor (optional)
+          description: >
+            For example from an Altruist Urban. Used to predict how much the
+            room will cool by the morning, and to skip heating in warm weather.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+    wake:
+      name: Wake-up time
+      icon: mdi:alarm
+      input:
+        wake_time:
+          name: Wake-up time
+          description: You can also enter the time your water heater starts.
+          default: "07:00:00"
+          selector:
+            time:
+        wake_days:
+          name: Days
+          default: [mon, tue, wed, thu, fri, sat, sun]
+          selector:
+            select:
+              multiple: true
+              options:
+                - {label: Monday, value: mon}
+                - {label: Tuesday, value: tue}
+                - {label: Wednesday, value: wed}
+                - {label: Thursday, value: thu}
+                - {label: Friday, value: fri}
+                - {label: Saturday, value: sat}
+                - {label: Sunday, value: sun}
+        alarm_sensor:
+          name: Phone alarm sensor (optional)
+          description: >
+            The "Next alarm" sensor of the Home Assistant app for Android. If
+            set, it replaces the time and days above, and with no alarm set
+            nothing is heated. Heating then stops when the alarm goes off.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: timestamp
+        hold_minutes:
+          name: Stop this long after the wake-up time
+          description: Heating stops then even if the room is not warm yet.
+          default: 15
+          selector:
+            number: {min: 0, max: 120, step: 5, unit_of_measurement: min}
+    comfort:
+      name: Temperature
+      icon: mdi:thermometer
+      input:
+        target_temp:
+          name: Room temperature at wake-up
+          default: 21
+          selector:
+            number: {min: 5, max: 90, step: 0.5, mode: box}
+        ac_temp:
+          name: Temperature to set on the air conditioner
+          description: >
+            Usually a little higher than the room target, because an air
+            conditioner measures warm air near the ceiling and slows down early.
+          default: 24
+          selector:
+            number: {min: 5, max: 90, step: 0.5, mode: box}
+        sensor_correction:
+          name: Room sensor correction
+          description: Added to the reading. If the sensor shows 1 degree too much, enter -1.
+          default: 0
+          selector:
+            number: {min: -10, max: 10, step: 0.1, mode: box}
+        outdoor_limit:
+          name: Do not heat if it is at least this warm outside
+          default: 18
+          selector:
+            number: {min: -20, max: 90, step: 0.5, mode: box}
+    timing:
+      name: How your home warms and cools
+      icon: mdi:home-thermometer
+      input:
+        heat_rate:
+          name: Warm-up speed, degrees per hour
+          description: How fast the air conditioner warms this room. The README explains how to measure it.
+          default: 2
+          selector:
+            number: {min: 0.2, max: 30, step: 0.1, mode: box}
+        cooling_hours:
+          name: Cooling time constant, hours
+          description: >
+            How slowly the room cools without heating. About 100 for a flat
+            that loses a degree overnight, 30 or less for a house that cools
+            quickly.
+          default: 100
+          selector:
+            number: {min: 5, max: 300, step: 5, unit_of_measurement: h, mode: box}
+        max_lead:
+          name: Start at most this long before the wake-up time
+          default: 90
+          selector:
+            number: {min: 15, max: 240, step: 5, unit_of_measurement: min}
+    fan:
+      name: Fan and noise (optional)
+      icon: mdi:fan
+      input:
+        quiet_fan:
+          name: Quiet fan mode
+          description: >
+            Name of a quiet mode from the fan_modes attribute of your air
+            conditioner, for example low. Leave empty to not change the fan.
+          default: ""
+          selector:
+            text:
+        boost_fan:
+          name: Stronger fan mode
+          description: >
+            Used only in the last minutes before the wake-up time, and only if
+            the room is still too cold. Leave empty to stay quiet.
+          default: ""
+          selector:
+            text:
+        boost_minutes:
+          name: Stronger fan in the last
+          default: 10
+          selector:
+            number: {min: 5, max: 60, step: 5, unit_of_measurement: min}
+    skip:
+      name: When not to heat (optional)
+      icon: mdi:cancel
+      input:
+        presence_entity:
+          name: Someone is home
+          description: A person, a group or a toggle. Heats only when it is "home" or "on".
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: [person, group, input_boolean, binary_sensor, device_tracker]
+        vacation_entity:
+          name: Vacation mode
+          description: Nothing is heated while this is on.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: [input_boolean, binary_sensor, switch]
+        window_entity:
+          name: Window sensor
+          description: Heating does not start with an open window, and stops if it is opened.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: [binary_sensor, group]
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/5"
+  - trigger: homeassistant
+    event: start
+    id: restarted
+
+variables:
+  climate_id: !input climate_entity
+  room_id: !input room_sensor
+  helper_id: !input heating_helper
+  outdoor_id: !input outdoor_sensor
+  alarm_id: !input alarm_sensor
+  presence_id: !input presence_entity
+  vacation_id: !input vacation_entity
+  window_id: !input window_entity
+  in_wake_time: !input wake_time
+  in_wake_days: !input wake_days
+  in_hold: !input hold_minutes
+  in_target: !input target_temp
+  in_ac_temp: !input ac_temp
+  in_correction: !input sensor_correction
+  in_outdoor_limit: !input outdoor_limit
+  in_rate: !input heat_rate
+  in_tau: !input cooling_hours
+  in_max_lead: !input max_lead
+  in_quiet_fan: !input quiet_fan
+  in_boost_fan: !input boost_fan
+  in_boost_minutes: !input boost_minutes
+
+conditions: []
+
+actions:
+  - variables:
+      # Minutes until the wake-up time, negative after it; 99999 when there is none.
+      to_wake: >
+        {% set ns = namespace(m=99999) %}
+        {% if alarm_id != '' %}
+          {% set t = states(alarm_id) | as_datetime(none) %}
+          {% if t is not none and (t - now()).total_seconds() / 60 >= -in_hold %}
+            {% set ns.m = (t - now()).total_seconds() / 60 %}
+          {% endif %}
+        {% else %}
+          {% set days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] %}
+          {% for d in [-1, 0, 1] %}
+            {% set t = today_at(in_wake_time) + timedelta(days=d) %}
+            {% set m = (t - now()).total_seconds() / 60 %}
+            {% if ns.m == 99999 and m > -in_hold and days[t.weekday()] in in_wake_days %}
+              {% set ns.m = m %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.m | round(1) }}
+      room_ok: "{{ states(room_id) | is_number }}"
+      room: "{{ states(room_id) | float(0) + in_correction if states(room_id) | is_number else 0 }}"
+      outdoor_ok: "{{ outdoor_id != '' and states(outdoor_id) | is_number }}"
+      outdoor: "{{ states(outdoor_id) | float(0) if outdoor_id != '' else 0 }}"
+      heating: "{{ is_state(helper_id, 'on') }}"
+      allowed: >
+        {{ (presence_id == '' or states(presence_id) in ['home', 'on'])
+           and (vacation_id == '' or not is_state(vacation_id, 'on'))
+           and (window_id == '' or not is_state(window_id, 'on')) }}
+  - variables:
+      # Room temperature at the wake-up time if nothing is heated.
+      room_at_wake: >
+        {% if outdoor_ok %}
+          {{ (outdoor + (room - outdoor) * e ** (-([to_wake, 0] | max) / 60 / in_tau)) | round(2) }}
+        {% else %}{{ room }}{% endif %}
+  - variables:
+      missing: "{{ (in_target - room_at_wake) | round(2) }}"
+  - variables:
+      lead: "{{ [[missing / in_rate * 60, 10] | max, in_max_lead] | min }}"
+      # One heating per morning: the helper has not changed since the earliest start.
+      fresh: >
+        {{ (now() - states[helper_id].last_changed).total_seconds() / 60
+           > in_max_lead - to_wake if states[helper_id] is not none else false }}
+  - choose:
+      # An infrared air conditioner may show "off" after a restart while it is still running.
+      - alias: Home Assistant restarted while heating - stop
+        conditions:
+          - condition: template
+            value_template: "{{ heating and trigger.id == 'restarted' }}"
+        sequence:
+          - wait_template: "{{ states(climate_id) not in ['unavailable', 'unknown'] }}"
+            timeout:
+              minutes: 4
+            continue_on_timeout: false
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              hvac_mode: "off"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input heating_helper
+      - alias: Someone changed the air conditioner - leave it to them
+        conditions:
+          - condition: template
+            value_template: >
+              {{ heating and states(climate_id) not in ['heat', 'unavailable', 'unknown'] }}
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input heating_helper
+      - alias: Warm enough, too late or not allowed - stop
+        conditions:
+          - condition: template
+            value_template: >
+              {{ heating and is_state(climate_id, 'heat')
+                 and (not room_ok or room >= in_target + 0.5
+                      or not allowed or to_wake > in_max_lead + 5) }}
+        sequence:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              hvac_mode: "off"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input heating_helper
+      - alias: Nearly time and still cold - stronger fan
+        conditions:
+          - condition: template
+            value_template: >
+              {{ heating and is_state(climate_id, 'heat') and in_boost_fan != ''
+                 and to_wake <= in_boost_minutes and room < in_target - 0.5
+                 and not is_state_attr(climate_id, 'fan_mode', in_boost_fan) }}
+        sequence:
+          - action: climate.set_fan_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              fan_mode: "{{ in_boost_fan }}"
+      - alias: Time to heat - start
+        conditions:
+          - condition: template
+            value_template: >
+              {{ not heating and is_state(climate_id, 'off') and room_ok and allowed
+                 and fresh and missing > 0.5 and 0 < to_wake <= lead + 2.5
+                 and not (outdoor_ok and outdoor >= in_outdoor_limit) }}
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input heating_helper
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              hvac_mode: heat
+          - action: climate.set_temperature
+            target:
+              entity_id: !input climate_entity
+            data:
+              temperature: "{{ in_ac_temp }}"
+          - if:
+              - condition: template
+                value_template: "{{ in_quiet_fan != '' }}"
+            then:
+              - action: climate.set_fan_mode
+                target:
+                  entity_id: !input climate_entity
+                data:
+                  fan_mode: "{{ in_quiet_fan }}"
+
+mode: single
+max_exceeded: silent
