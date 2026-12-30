@@ -32,7 +32,7 @@ It heats **once per morning**. If you switch the air conditioner off or to anoth
 
 It does not start when:
 
-- the room sensor is unavailable. If the sensor is lost during heating, heating stops;
+- the room sensor is unavailable. If the sensor is lost for more than about 5 minutes during heating, heating stops; a single missed reading does not stop it;
 - it is at least 18 °C outside;
 - nobody is home, vacation mode is on, or the window is open, if you set these sensors. Heating also stops if any of this happens while it runs.
 

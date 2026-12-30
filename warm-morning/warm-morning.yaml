@@ -264,6 +264,10 @@ actions:
         {{ ns.m | round(1) }}
       room_ok: "{{ states(room_id) | is_number }}"
       room: "{{ states(room_id) | float(0) + in_correction if states(room_id) | is_number else 0 }}"
+      # A single missed reading must not end the heating for the whole morning.
+      room_lost: >
+        {{ not room_ok and (states[room_id] is none
+           or (now() - states[room_id].last_changed).total_seconds() >= 240) }}
       outdoor_ok: "{{ outdoor_id != '' and states(outdoor_id) | is_number }}"
       outdoor: "{{ states(outdoor_id) | float(0) if outdoor_id != '' else 0 }}"
       heating: "{{ is_state(helper_id, 'on') }}"
@@ -318,7 +322,7 @@ actions:
           - condition: template
             value_template: >
               {{ heating and is_state(climate_id, 'heat')
-                 and (not room_ok or room >= in_target + 0.5
+                 and (room_lost or room_ok and room >= in_target + 0.5
                       or not allowed or to_wake > in_max_lead + 5) }}
         sequence:
           - action: climate.set_hvac_mode
@@ -334,7 +338,7 @@ actions:
           - condition: template
             value_template: >
               {{ heating and is_state(climate_id, 'heat') and in_boost_fan != ''
-                 and to_wake <= in_boost_minutes and room < in_target - 0.5
+                 and to_wake <= in_boost_minutes and room_ok and room < in_target - 0.5
                  and not is_state_attr(climate_id, 'fan_mode', in_boost_fan) }}
         sequence:
           - action: climate.set_fan_mode
