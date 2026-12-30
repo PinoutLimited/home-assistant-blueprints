@@ -117,7 +117,7 @@ blueprint:
           description: >
             Usually a little higher than the room target, because an air
             conditioner measures warm air near the ceiling and slows down early.
-          default: 24
+          default: 26
           selector:
             number: {min: 5, max: 90, step: 0.5, mode: box}
         sensor_correction:

@@ -40,11 +40,11 @@ It does not start when:
 
 - **Warm-up speed**, 2 degrees per hour by default. To measure it, note the room temperature on a cold morning, heat for an hour, and note it again. The difference is your number.
 - **Cooling time constant**, 100 hours by default. That suits a flat that loses about a degree overnight. For a house that cools quickly, try 30.
-- **Temperature on the air conditioner**, 24 by default, while the room target is 21. An air conditioner measures warm air near the ceiling and slows down early.
+- **Temperature on the air conditioner**, 26 by default, while the room target is 21. An air conditioner measures warm air near the ceiling and slows down early. At 24 the air it blows can still feel cool.
 - **Room sensor correction.** If the sensor shows 1 degree too much, enter -1.
 - **Fan modes.** Enter the names from the `fan_modes` attribute of your air conditioner. The quiet mode is used from the start. The stronger one is used only in the last 10 minutes, if the room is still more than half a degree too cold.
 
-**Home Assistant in °F:** set the room target to 70, the air conditioner to 75, the outdoor limit to 64 and the warm-up speed to 3.6.
+**Home Assistant in °F:** set the room target to 70, the air conditioner to 79, the outdoor limit to 64 and the warm-up speed to 3.6.
 
 ### Good to know
 
