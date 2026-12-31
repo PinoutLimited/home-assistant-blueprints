@@ -362,6 +362,9 @@ actions:
               entity_id: !input climate_entity
             data:
               hvac_mode: heat
+          # Each command is a separate infrared message; without a pause they can overlap.
+          - delay:
+              seconds: 3
           - action: climate.set_temperature
             target:
               entity_id: !input climate_entity
@@ -371,6 +374,8 @@ actions:
               - condition: template
                 value_template: "{{ in_quiet_fan != '' }}"
             then:
+              - delay:
+                  seconds: 3
               - action: climate.set_fan_mode
                 target:
                   entity_id: !input climate_entity
