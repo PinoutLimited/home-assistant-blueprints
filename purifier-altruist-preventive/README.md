@@ -43,6 +43,12 @@ Rules 1–3 act on a change, not on every reading above a level: if you switch t
 
 Mode is `queued` (up to 10), so PM2.5 and PM10 readings that arrive at the same moment are both handled in turn.
 
+**Scale instead of steps (optional).** With `speed_curve` = Scale the speed changes smoothly instead of in three steps: the "start" speed at the start level, the "heavy" speed at the heavy level, and in proportion in between, by the worse of PM2.5 and PM10. The purifier starts at the start level as before and stops by the same "both clean" rule; between them it changes speed only when the target differs from the current speed by at least one speed step of the fan. Humidity blocks the start and speeding up, not slowing down. At night the night speeds are used and `night_preset` is ignored. The fast-rise rule is not used in this mode.
+
+Scale works best with a smoothed reading, because a single-minute spike (a neighbour's grill, a passing truck) moves a scale as much as a real change. Create a Statistics helper for each Urban sensor (**Settings → Devices & services → Helpers → Statistics**, characteristic *median*, max age 5 minutes) and give those as the PM2.5 and PM10 inputs.
+
+Example with PM10 start 15, heavy 60, day speeds start 10 % and heavy 100 %: a 5-minute median of 20 gives 20 %, 30 gives 40 %, 40 gives 60 %, 60 and above 100 %.
+
 ### Parameters and defaults
 
 Smoke, PM2.5, µg/m³:
@@ -62,6 +68,7 @@ Dust, PM10, µg/m³:
 Speeds, %:
 - By day: start 40, faster 70, heavy 100.
 - At night (23:00–08:00 by default): start 20, faster 40, heavy 60; or `night_preset` for start and faster.
+- `speed_curve` = Steps: Steps or Scale (see Logic).
 - `clear_minutes` = 8: how long a pollutant must stay clean before the stop check.
 - `humidity_sensor` (optional) and `humidity_max` = 75 %: above it readings do not start or speed up the purifier.
 
@@ -73,8 +80,6 @@ Examples by day:
 The same at night: PM2.5 8 → 11 starts at 20 %, 22 → 31 goes to 60 % and notifies.
 
 ### Requirements
-
-- **Dust interval on Urban: 1 minute for a fast reaction.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later; with 1 minute it reacts within about a minute. The trade-off: at 60 seconds the dust sensor's laser and fan run about a third of the time instead of about 7 % at 5 minutes, so the sensor wears out sooner. The minimum is 30 seconds; we do not recommend it. The blueprint works with either interval.
 
 - **Dust interval on Urban: 1 minute for a fast reaction.** Out of the box Urban updates dust every 5 minutes, so the purifier reacts up to 5 minutes later; with 1 minute it reacts within about a minute. The trade-off: at 60 seconds the dust sensor's laser and fan run about a third of the time instead of about 7 % at 5 minutes, so the sensor wears out sooner. The minimum is 30 seconds; we do not recommend it. The blueprint works with either interval.
 
