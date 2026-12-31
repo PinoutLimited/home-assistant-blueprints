@@ -28,6 +28,7 @@ After you've added the blueprint press `Create Automation` near it:
 
 ### Not tested
 
+- [Warm morning (alpha): heat a room before you wake up](./warm-morning/README.md)
 - [Alarm system integration](https://github.com/nielsfaber/alarmo)
 - [Send camera snapshot notification on motion](https://community.home-assistant.io/t/send-camera-snapshot-notification-on-motion/254565)
 - [Automatic circadian lighting](https://community.home-assistant.io/t/automatic-circadian-lighting-match-your-lights-color-temperature-to-the-sun/472105)
